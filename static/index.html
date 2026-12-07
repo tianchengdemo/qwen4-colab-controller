@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colab 控制台</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --bg-grad: radial-gradient(circle at 15% 0%, #152238 0%, #080c14 55%);
+      --panel: #101725;
+      --panel-2: #172133;
+      --border: #23314a;
+      --border-hi: #3a527a;
+      --text: #e8eef8;
+      --muted: #8a9db8;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 1340px; margin: 0 auto; padding: 24px 20px 48px; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px; box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .login-err { color: #fca5a5; font-size: 13px; min-height: 20px; margin-top: 8px; }
+
+    /* Header */
+    .header {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      align-items: center; justify-content: space-between; margin-bottom: 18px;
+    }
+    .header > div:first-child { min-width: 0; flex: 1 1 auto; }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-row h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    .sub-line { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .actions button { white-space: nowrap; padding: 7px 11px; font-size: 12.5px; }
+    #cliAccountText { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (min-width: 1100px) {
+      .header { flex-wrap: nowrap; }
+      .title-row { flex-wrap: nowrap; }
+      .actions { flex-shrink: 0; flex-wrap: nowrap; gap: 5px; }
+      .actions button { padding: 6px 10px; font-size: 12px; }
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .pill-engine { color: #93c5fd; border-color: #3b82f644; background: #17255455; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot-ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot-err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .hero-card {
+      background: linear-gradient(135deg, rgba(23, 33, 51, 0.92), rgba(16, 23, 37, 0.96));
+      border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .hero-left { display: flex; align-items: flex-start; gap: 14px; flex: 1 1 360px; }
+    .hero-dot { width: 14px; height: 14px; margin-top: 6px; flex-shrink: 0; border-radius: 50%; background: var(--muted); }
+    .hero-dot.dot-ok { background: var(--green); box-shadow: 0 0 14px var(--green); }
+    .hero-dot.dot-warn { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+    .hero-dot.dot-err { background: var(--red); box-shadow: 0 0 14px var(--red); }
+    .hero-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .hero-desc { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-chip {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: #0b1220; border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .tag-chip.on { border-color: #22c55e55; color: #86efac; background: #052e1655; }
+    .hero-model-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+      display: flex; align-items: center; gap: 10px; min-width: 240px; flex: 0 1 430px; justify-content: space-between;
+    }
+    .hero-model-box code { font-family: var(--mono); font-size: 13px; color: #93c5fd; word-break: break-all; }
+    .pub-footer {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 12px; color: var(--muted); padding: 4px 2px;
+    }
+
+    button {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      color: var(--text); background: var(--panel-2); transition: all 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--border-hi); transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #15803d; border-color: #22c55e66; }
+    .btn-primary:hover:not(:disabled) { background: #16a34a; }
+    .btn-danger { background: #991b1b; border-color: #ef444466; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-accent { background: #1d4ed8; border-color: #3b82f666; }
+    .btn-accent:hover:not(:disabled) { background: #2563eb; }
+    .mini-btn { padding: 5px 10px; font-size: 12px; }
+
+    .banner {
+      margin-bottom: 14px; padding: 11px 15px; border-radius: 10px;
+      border: 1px solid #f59e0b66; background: #451a0355; font-size: 13px;
+    }
+    .banner.error { border-color: #ef444466; background: #450a0a66; }
+    .banner.info { border-color: #3b82f666; background: #17255477; color: #dbeafe; }
+
+    /* KPI Cards */
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 980px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    .grid-2 {
+      display: grid; grid-template-columns: 1.15fr 1fr;
+      gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .grid-4 .card, .grid-2 .card { margin-bottom: 0; }
+    .card-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .card-value { font-size: 21px; font-weight: 700; font-family: var(--mono); }
+    .grid-4 .card-value { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-value.highlight { color: #34d399; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .meta-seg { display: inline-block; white-space: nowrap; }
+    .meta-sep { margin: 0 5px; color: #475569; }
+    .progress { height: 6px; border-radius: 999px; background: #090e1a; margin-top: 8px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--amber)); transition: width 0.35s ease; }
+    .progress-bar.blue { background: linear-gradient(90deg, #3b82f6, #06b6d4); }
+
+    /* Telemetry meters */
+    .meters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 560px) { .meters-grid { grid-template-columns: 1fr; } }
+    .meter-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .meter-val { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
+
+    /* Sessions list */
+    .session-list { display: flex; flex-direction: column; gap: 8px; max-height: 175px; overflow-y: auto; }
+    .session-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 12px;
+    }
+    .session-meta { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-top: 2px; }
+
+    /* Presets */
+    .presets-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .preset-btn {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .preset-btn.active { border-color: var(--accent); background: #17255488; color: #bfdbfe; }
+
+    .section-title {
+      font-size: 15px; font-weight: 700; margin: 0 0 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* Config Form */
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 580px) { .form-grid-3 { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12px; color: var(--muted); }
+    input, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .check-group { display: flex; flex-wrap: wrap; gap: 18px; padding-top: 4px; }
+    .checkbox-row { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+    .checkbox-row input { width: 15px; height: 15px; }
+
+    /* Fallback chain builder */
+    .fallback-wrap {
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .fallback-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .fb-row {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      display: grid; grid-template-columns: 28px 160px 145px 1fr 110px 130px; gap: 8px; align-items: center;
+    }
+    @media (max-width: 1020px) { .fb-row { grid-template-columns: 1fr 1fr; } }
+    .fb-actions { display: flex; gap: 4px; justify-content: flex-end; }
+    .fb-sub {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      font-size: 12px; color: var(--muted); padding-top: 6px; border-top: 1px dashed #1e293b;
+    }
+    .fb-sub input, .fb-sub select { width: auto; min-width: 90px; padding: 4px 8px; font-size: 12px; }
+
+    /* Compact API strip */
+    .api-strip { display: grid; grid-template-columns: 1.18fr 1.12fr 1.05fr 1fr; gap: 10px; }
+    @media (max-width: 1220px) { .api-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .api-strip { grid-template-columns: 1fr; } }
+    .api-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .api-item > div:first-child { min-width: 0; flex: 1 1 auto; }
+    .api-item button { flex-shrink: 0; white-space: nowrap; }
+    .api-item code { font-family: var(--mono); font-size: 12px; color: #93c5fd; word-break: break-all; }
+
+    /* Tabs & Logs */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn { padding: 6px 12px; font-size: 12px; background: var(--bg); }
+    .tab-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .logs-box {
+      background: #05080f; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; height: 280px; overflow-y: auto; font-family: var(--mono);
+      font-size: 12px; color: #cbd5e1; white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      background: #05080f; border: 1px solid var(--border); border-radius: 10px;
+      height: 280px; overflow: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #172033; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #0c1322; color: var(--muted); font-weight: 600; }
+    td.wrap { white-space: normal; word-break: break-word; min-width: 220px; }
+    .lvl-WARN { color: #fbbf24; }
+    .lvl-ERROR { color: #f87171; }
+    .lvl-INFO { color: #34d399; }
+    .effort-badge {
+      display: inline-block; padding: 1px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; line-height: 1.45; white-space: nowrap;
+      border: 1px solid rgba(148,163,184,0.28); background: rgba(148,163,184,0.12); color: #cbd5e1;
+    }
+    .effort-xhigh { border-color: rgba(192,132,252,0.45); background: rgba(168,85,247,0.16); color: #d8b4fe; }
+    .effort-high { border-color: rgba(96,165,250,0.45); background: rgba(59,130,246,0.16); color: #93c5fd; }
+    .effort-medium { border-color: rgba(52,211,153,0.4); background: rgba(16,185,129,0.14); color: #6ee7b7; }
+    .effort-low { border-color: rgba(251,191,36,0.4); background: rgba(245,158,11,0.14); color: #fcd34d; }
+    .effort-off { border-color: rgba(148,163,184,0.28); background: rgba(100,116,139,0.16); color: #94a3b8; }
+    .effort-auto { border-color: rgba(56,189,248,0.35); background: rgba(14,165,233,0.12); color: #7dd3fc; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; padding: 10px 14px; border-radius: 8px;
+      background: #1e293b; border: 1px solid var(--border-hi); font-size: 13px; z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <!-- Public Status View (Default Homepage, No Login Required) -->
+  <div id="publicView" class="container">
+    <div class="header">
+      <div>
+        <div class="title-row">
+          <h1>AI 推理算力节点 · 运行状态</h1>
+          <span id="pubEngineBadge" class="pill pill-engine">vLLM / llama.cpp</span>
+          <span id="pubStateBadge" class="pill"><span id="pubStateDot" class="dot"></span><span id="pubStateText">LOADING</span></span>
+        </div>
+        <p class="sub-line">实时服务可用性、硬件负载、推理吞吐与节能调度监控（公开只读状态）</p>
+      </div>
+      <div class="actions">
+        <button id="btnRefreshPublic" type="button">↻ 刷新状态</button>
+        <button id="btnGoAdmin" type="button" class="btn-accent">🔐 管理员控制台</button>
+      </div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-left">
+        <span id="pubHeroDot" class="hero-dot"></span>
+        <div>
+          <h2 id="pubHeroTitle" class="hero-title">正在同步节点状态...</h2>
+          <p id="pubHeroDesc" class="hero-desc">正在获取当前推理服务运行情况与算力规格</p>
+          <div id="pubFeatureTags" class="tag-row"></div>
+        </div>
+      </div>
+      <div class="hero-model-box">
+        <div style="min-width:0; flex:1 1 auto;">
+          <div class="card-label" style="margin-bottom:2px;">多协议兼容模型标识 (OpenAI / Responses / Anthropic)</div>
+          <code id="pubModelId">-</code>
+          <div id="pubRuntimeModelSpec" class="card-sub" style="margin-top:6px; font-family:var(--mono); color:#cbd5e1; overflow-wrap:break-word;">等待同步运行权重与量化规格...</div>
+        </div>
+        <button id="btnCopyPubModel" type="button" class="mini-btn" style="flex-shrink:0;">复制</button>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-label">算力单元 &amp; 规格</div>
+        <div class="card-value highlight" id="pubGpuName">--</div>
+        <div class="card-sub" id="pubGpuMeta">等待状态同步...</div>
+      </div>
+      <div class="card">
+        <div class="card-label">平均输出速度 &amp; 首字延迟</div>
+        <div class="card-value" id="pubTps">-- tok/s</div>
+        <div class="card-sub" id="pubLatencyMeta">TTFT: -- · 成功率: --</div>
+      </div>
+      <div class="card">
+        <div class="card-label">实时并发 &amp; 累计处理</div>
+        <div class="card-value" id="pubActiveReq">0</div>
+        <div class="card-sub" id="pubWorkloadMeta">累计请求: 0 次 · 本次在线: 00:00</div>
+      </div>
+      <div class="card">
+        <div class="card-label">KV 缓存 &amp; 休眠策略</div>
+        <div class="card-value" id="pubCacheHit">--%</div>
+        <div class="card-sub" id="pubIdleInfo">空闲自动休眠状态同步中...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
+      <div class="section-title">
+        <span>远端硬件实时负载</span>
+        <span id="pubTelemetryMeta" class="hint" style="margin:0;">待机中</span>
+      </div>
+      <div class="meters-grid">
+        <div class="meter-box">
+          <div class="meter-head"><span>GPU 核心占用</span><span id="pubGpuUtilVal" class="meter-val">--%</span></div>
+          <div class="progress"><div id="pubGpuUtilBar" class="progress-bar blue"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-head"><span>显存占用 (VRAM)</span><span id="pubVramVal" class="meter-val">-- / -- GiB</span></div>
+          <div class="progress"><div id="pubVramBar" class="progress-bar"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-head"><span>CPU 占用与负载</span><span id="pubCpuVal" class="meter-val">--%</span></div>
+          <div class="progress"><div id="pubCpuBar" class="progress-bar blue"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-head"><span>系统内存 (RAM)</span><span id="pubRamVal" class="meter-val">-- / -- GiB</span></div>
+          <div class="progress"><div id="pubRamBar" class="progress-bar"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-head"><span>KV Cache 池占用</span><span id="pubKvVal" class="meter-val">--%</span></div>
+          <div class="progress"><div id="pubKvBar" class="progress-bar"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-head"><span>本地磁盘 (Disk)</span><span id="pubEngineDiskVal" class="meter-val">-- / -- GiB</span></div>
+          <div class="progress"><div id="pubEngineDiskBar" class="progress-bar blue"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pub-footer">
+      <span>健康探针：<code>GET /health</code> · 本页面不暴露任何密钥、账号或访问来源隐私</span>
+      <span id="pubUpdatedAt">最后同步：--</span>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <div id="loginView" class="login-wrap hidden">
+    <form id="loginForm" class="login-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h1 style="margin:0;">Colab 控制台</h1>
+        <button id="btnBackToPublic" type="button" class="mini-btn">← 返回状态页</button>
+      </div>
+      <p>请输入管理员密码以访问部署控制与算力管理面板</p>
+      <div id="httpWarnBanner" class="banner hidden">
+        当前通过非加密 HTTP 连接；如暴露到公网，请务必在前方配置 HTTPS 反向代理（如 Caddy / Nginx）。
+      </div>
+      <div class="field">
+        <label for="loginPassword">管理员密码</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="输入管理员密码" />
+      </div>
+      <div style="margin-top: 14px;">
+        <button id="btnLogin" type="submit" class="btn-accent" style="width: 100%;">安全登录</button>
+      </div>
+      <div id="loginError" class="login-err"></div>
+    </form>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="appView" class="container hidden">
+    <div class="header">
+      <div>
+        <div class="title-row">
+          <h1>Colab 控制台</h1>
+          <span id="stateBadge" class="pill"><span id="stateDot" class="dot"></span><span id="stateText">STOPPED</span></span>
+          <span id="engineBadge" class="pill pill-engine">vLLM FP8</span>
+          <span id="cliAccountPill" class="pill"><span id="cliDot" class="dot"></span><span id="cliAccountText">检测账号中...</span></span>
+        </div>
+        <p class="sub-line">一键启停 GPU 实例 · 无资源自动回退 · 无调用自动休眠 · OpenAI / Responses / Claude Messages 多协议网关</p>
+      </div>
+      <div class="actions">
+        <button id="btnStart" class="btn-primary">▶ 一键启动</button>
+        <button id="btnStop" class="btn-danger">■ 一键停机</button>
+        <button id="btnRedeploy">↻ 重载参数</button>
+        <button id="btnUpgradeNow" type="button">⬆ 抢高配卡</button>
+        <button id="btnKeepalive">↻ 续期</button>
+        <button id="btnShowPublic" type="button">📊 状态页</button>
+        <button id="btnOpenChangePw">修改密码</button>
+        <button id="btnLogout">退出</button>
+      </div>
+    </div>
+
+    <div id="initialPwBanner" class="banner hidden">
+      检测到当前仍在使用系统生成的初始密码，建议立即点击右上角「修改密码」设置个人强密码（至少 10 位且包含字母和数字）。
+    </div>
+    <div id="authBanner" class="banner hidden"></div>
+    <div id="upgradeBanner" class="banner info hidden"></div>
+    <div id="strayBanner" class="banner error hidden"></div>
+    <div id="errorBanner" class="banner error hidden"></div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-label">剩余算力点 (CU)</div>
+        <div class="card-value highlight" id="cardBalanceCu">--</div>
+        <div class="card-sub" id="cardBalanceSub">等待查询 Colab 余额...</div>
+      </div>
+      <div class="card">
+        <div class="card-label">显卡 · 运行模型与量化</div>
+        <div class="card-value" id="cardGpu">-</div>
+        <div class="card-sub" id="cardModelQuant" style="color:#93c5fd; font-family:var(--mono); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">--</div>
+        <div class="card-sub" id="cardSessionMeta">未开机</div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+          <div class="card-label" style="margin:0;">无调用自动停机倒计时</div>
+          <button id="btnToggleAutoStop" type="button" class="mini-btn" style="padding:2px 8px; font-size:11px;">热关闭</button>
+        </div>
+        <div class="card-value" id="cardCountdown">--:--</div>
+        <div class="progress"><div id="countdownBar" class="progress-bar"></div></div>
+        <div class="card-sub" id="cardTimeoutSub">阈值: 20 分钟</div>
+      </div>
+      <div class="card">
+        <div class="card-label">API 请求监控</div>
+        <div class="card-value" id="cardActiveReq">0</div>
+        <div class="card-sub" id="cardTotalReq">累计处理: 0 次 · 本次消耗: 0.000 CU</div>
+      </div>
+    </div>
+
+    <!-- Hardware Telemetry & Colab Sessions -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <span>远端硬件实时监控</span>
+          <span id="metricsMeta" class="hint" style="margin:0;">待机中</span>
+        </div>
+        <div class="meters-grid">
+          <div class="meter-box">
+            <div class="meter-head"><span>GPU 核心占用</span><span id="mGpuUtilVal" class="meter-val">--%</span></div>
+            <div class="progress"><div id="mGpuUtilBar" class="progress-bar blue"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>显存占用 (VRAM)</span><span id="mVramVal" class="meter-val">-- / -- GiB</span></div>
+            <div class="progress"><div id="mVramBar" class="progress-bar"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>CPU 占用</span><span id="mCpuVal" class="meter-val">--%</span></div>
+            <div class="progress"><div id="mCpuBar" class="progress-bar blue"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>系统内存 (RAM)</span><span id="mRamVal" class="meter-val">-- / -- GiB</span></div>
+            <div class="progress"><div id="mRamBar" class="progress-bar"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>KV Cache 池占用</span><span id="mKvVal" class="meter-val">--%</span></div>
+            <div class="progress"><div id="mKvBar" class="progress-bar"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>引擎并发 / 排队</span><span id="mEngineReqVal" class="meter-val">-- / --</span></div>
+            <div class="progress"><div id="mEngineReqBar" class="progress-bar blue"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Colab 活跃会话 (<span id="sessionCount">0</span>)</span>
+          <div style="display:flex; gap:6px;">
+            <button id="btnStopAllSessions" type="button" class="mini-btn btn-danger">全部终止</button>
+            <button id="btnRefreshSessions" type="button" class="mini-btn">刷新会话</button>
+          </div>
+        </div>
+        <div id="sessionList" class="session-list">
+          <div class="hint">暂无活跃会话</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div id="presetsBar" class="presets-bar"></div>
+
+    <!-- Config Panel -->
+    <div class="card">
+      <div class="section-title">
+        <span>部署与运行配置</span>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button id="btnExportCfg" type="button" class="mini-btn">导出配置</button>
+          <button id="btnImportCfg" type="button" class="mini-btn">导入配置</button>
+          <input id="cfgImportFile" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btnSaveConfig" class="btn-accent mini-btn">保存配置</button>
+        </div>
+      </div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="cfgEngine">推理引擎</label>
+          <select id="cfgEngine">
+            <option value="vllm_fp8">vLLM · 原生 FP8 (推荐)</option>
+            <option value="llama_cpp_gguf">llama.cpp · GGUF 量化</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgGpu">Colab 显卡</label>
+          <select id="cfgGpu">
+            <option value="G4">G4 · 96GB GDDR7 (~8.8 CU/h)</option>
+            <option value="H100">H100 · 80GB HBM3 (~18.0 CU/h)</option>
+            <option value="A100_80G">A100 · 80GB High-RAM (~9.5 CU/h)</option>
+            <option value="A100_40G">A100 · 40GB 标准版 (~5.5 CU/h)</option>
+            <option value="L4">L4 · 24GB (~2.5 CU/h)</option>
+            <option value="T4">T4 · 16GB (~1.5 CU/h)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgHfRepo">Hugging Face 仓库</label>
+          <input id="cfgHfRepo" type="text" />
+        </div>
+
+        <div class="field vllm-only">
+          <label for="cfgKvDtype">KV Cache 精度</label>
+          <select id="cfgKvDtype">
+            <option value="fp8">fp8 (G4 / H100 推荐·省显存高效)</option>
+            <option value="nvfp4">nvfp4 (仅 B200 SM100 / SM89-90)</option>
+            <option value="auto">auto (默认)</option>
+          </select>
+        </div>
+        <div class="field vllm-only">
+          <label for="cfgGpuUtil">显存利用率 / 最大并发 (seqs)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgGpuUtil" type="number" step="0.02" min="0.50" max="0.98" />
+            <input id="cfgMaxSeqs" type="number" min="1" max="32" />
+          </div>
+        </div>
+
+        <div class="field gguf-only hidden">
+          <label for="cfgModelFile">GGUF 模型文件</label>
+          <select id="cfgModelFile">
+            <option value="Q6_K/Qwen4-35B-A3B-abliterated-Q6_K-00001-of-00002.gguf">Q6_K (47.8G · A100 80G 最优 + 无损 f16 KV)</option>
+            <option value="Qwen4-35B-A3B-abliterated-Mix-33G.gguf">Orca Mix-33G (30.8G · A100 40G 最优)</option>
+            <option value="Qwen4-35B-A3B-abliterated-Mix-31G.gguf">Orca Mix-31G (28.8G · L4 24G 最优)</option>
+            <option value="Qwen4-35B-A3B-abliterated-IQ4_NL.gguf">IQ4_NL (29.9G · T4 16G / 免 Token 保底)</option>
+          </select>
+        </div>
+        <div class="field gguf-only hidden">
+          <label for="cfgParallel">并发槽位 (--parallel)</label>
+          <input id="cfgParallel" type="number" min="1" max="8" />
+        </div>
+        <div class="field gguf-only hidden">
+          <label for="cfgMmprojFile">多模态视觉权重 (mmproj)</label>
+          <input id="cfgMmprojFile" type="text" placeholder="留空自动匹配仓库内 mmproj" />
+        </div>
+
+        <div class="field">
+          <label for="cfgCtx">上下文窗口长度</label>
+          <input id="cfgCtx" type="number" min="4096" step="4096" />
+        </div>
+        <div class="field">
+          <label for="cfgIdleMin">空闲停机 (分, 0=常驻) / 部署超时熔断 (分)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgIdleMin" type="number" min="0" max="1440" title="无请求自动停机释放算力点分钟数，0=常驻保活" />
+            <input id="cfgDeployTimeoutMin" type="number" min="5" max="90" title="DEPLOYING 超时自动强停全部实例止损分钟数" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgMaxRounds">抢卡轮询轮数 / 轮间冷却 / 升配探测 (秒)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgMaxRounds" type="number" min="1" max="120" title="无空闲卡时自动连续抢卡轮数" />
+            <input id="cfgRetryInterval" type="number" min="2" max="300" title="每轮失败后等待秒数" />
+            <input id="cfgUpgradeInterval" type="number" min="30" max="3600" title="运行在备选卡时，后台自动尝试抢主选高配卡的间隔秒数" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgColabProxy">Colab CLI 代理 (可选，填美区代理切北美 GPU 池)</label>
+          <input id="cfgColabProxy" type="text" placeholder="如 http://127.0.0.1:7890 或 socks5h://... 留空直连" />
+        </div>
+        <div class="field">
+          <label for="cfgAlias">对外模型别名 (Model ID)</label>
+          <input id="cfgAlias" type="text" />
+        </div>
+        <div class="field">
+          <label for="cfgAuthMode">Colab CLI 认证方式 / 会话名</label>
+          <div style="display:flex; gap:8px;">
+            <select id="cfgAuthMode" style="width:45%;">
+              <option value="oauth2">oauth2</option>
+              <option value="adc">adc</option>
+            </select>
+            <input id="cfgSession" type="text" style="width:55%;" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgHfToken">Hugging Face Token (公开 FP8 仓库可留空)</label>
+          <input id="cfgHfToken" type="password" placeholder="留空保持不变；受限仓库必填" />
+        </div>
+        <div class="field">
+          <label for="cfgWebhookUrl">消息通知 Webhook (飞书/钉钉/企微/TG/HTTPS)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgWebhookUrl" type="text" placeholder="https://open.feishu.cn/... 留空禁用" />
+            <button id="btnTestWebhook" type="button" class="mini-btn" style="white-space:nowrap;">测试推送</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgMinCuBalance">预算护栏：最低余额 (CU) / 最长开机 (小时)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgMinCuBalance" type="number" step="1" min="0" max="50000" title="低于该 CU 自动停机并拦截开机，0=不限" />
+            <input id="cfgMaxSessionHours" type="number" step="0.5" min="0" max="168" title="单次连续运行满 X 小时自动停机，0=不限" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgCfTunnelUrl">固定 Cloudflare 隧道域名 (可选)</label>
+          <input id="cfgCfTunnelUrl" type="text" placeholder="https://llm.example.com 留空用临时隧道" />
+        </div>
+        <div class="field">
+          <label for="cfgCfTunnelToken">固定 Cloudflare Tunnel Token (可选)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgCfTunnelToken" type="password" placeholder="填入 Tunnel Token；留空保持不变" />
+            <button id="btnClearCfToken" type="button" class="mini-btn" style="white-space:nowrap;">清空</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgDriveCacheDir">Google Drive 缓存路径 (可选开启)</label>
+          <input id="cfgDriveCacheDir" type="text" placeholder="/content/drive/MyDrive/colab-llm-cache" />
+        </div>
+        <div class="field">
+          <label for="cfgDriveRcloneToken">Google Drive 免登凭据 (rclone Token JSON, 可选)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgDriveRcloneToken" type="password" placeholder="粘贴 rclone authorize 生成的 JSON；配置一次永久免重登" />
+            <button id="btnClearDriveToken" type="button" class="mini-btn" style="white-space:nowrap;">清空</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgSchedStart">每日定时预热开机 / 夜间兜底停机</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgSchedStart" type="time" title="每日自动开机预热时间，留空不启用" />
+            <input id="cfgSchedStop" type="time" title="每日定时强制兜底停机时间，留空不启用" />
+          </div>
+        </div>
+        <div class="field full">
+          <div class="check-group">
+            <label class="checkbox-row"><input id="cfgEnableMtp" type="checkbox" /> 启用 MTP 推测解码加速</label>
+            <label class="checkbox-row gguf-only hidden"><input id="cfgEnableVision" type="checkbox" /> 启用多模态视觉识图 (Vision / mmproj)</label>
+            <label class="checkbox-row gguf-only hidden"><input id="cfgKvSlotPersist" type="checkbox" /> 停机前保存并自动恢复 KV 槽位缓存</label>
+            <label class="checkbox-row gguf-only hidden"><input id="cfgOffload" type="checkbox" /> N-gram 表卸载到 CPU RAM</label>
+            <label class="checkbox-row"><input id="cfgEnableDriveCache" type="checkbox" /> 启用 Google Drive 模型持久化缓存</label>
+            <label class="checkbox-row"><input id="cfgSchedEnabled" type="checkbox" /> 启用每日定时预热 / 兜底停机</label>
+            <label class="checkbox-row"><input id="cfgSchedWeekdays" type="checkbox" /> 定时预热仅工作日生效</label>
+            <label class="checkbox-row"><input id="cfgHighRam" type="checkbox" /> 申请 High-RAM</label>
+            <label class="checkbox-row"><input id="cfgAutoWake" type="checkbox" /> 收到 API 请求时自动唤醒</label>
+            <label class="checkbox-row"><input id="cfgEnableFallback" type="checkbox" /> 无资源时按顺序自动回退其它显卡</label>
+            <label class="checkbox-row"><input id="cfgAutoUpgrade" type="checkbox" /> 运行在备选卡时自动抢高配卡并无损热切换</label>
+            <label class="checkbox-row"><input id="cfgAdoptSession" type="checkbox" /> 启动时优先复用已连接的空闲 GPU 会话</label>
+            <label class="checkbox-row"><input id="cfgAutoRecover" type="checkbox" /> 被官方意外回收时自动重新抢卡</label>
+            <label class="checkbox-row"><input id="cfgAutoCleanOrphan" type="checkbox" /> 停机状态下自动清理野生扣费实例</label>
+            <label class="checkbox-row"><input id="cfgRewriteModel" type="checkbox" /> 自动映射任意请求模型名 (防 404)</label>
+            <label class="checkbox-row"><input id="cfgInjectUsage" type="checkbox" /> 流式请求自动补全 usage 统计</label>
+            <label class="checkbox-row"><input id="cfgTrustProxy" type="checkbox" /> 信任本地反代头 (XFF/HTTPS)</label>
+            <label class="checkbox-row vllm-only"><input id="cfgAllowUnverified" type="checkbox" /> 允许未验证仓库执行 remote code</label>
+          </div>
+          <div id="hfTokenStatus" class="hint"></div>
+        </div>
+      </div>
+
+      <!-- Fallback Chain Builder -->
+      <div class="fallback-wrap">
+        <div class="section-title" style="margin-bottom:6px;">
+          <span>无资源自动回退顺序与专属参数（主选显卡失败后按顺序依次尝试）</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnResetOptimalChain" type="button" class="mini-btn btn-accent">✨ 一键填入各卡最优链</button>
+            <button id="btnAddFallback" type="button" class="mini-btn">+ 添加回退显卡</button>
+          </div>
+        </div>
+        <div id="fallbackList" class="fallback-list"></div>
+      </div>
+    </div>
+
+    <!-- Compact API Access Strip -->
+    <div class="card">
+      <div class="section-title">
+        <span>多协议 API 接入（Chat · Responses · Anthropic Messages）</span>
+        <div style="display:flex; gap:8px;">
+          <button id="btnBenchmark" type="button" class="mini-btn btn-accent">⚡ 一键测速 &amp; 缓存验证</button>
+          <button id="btnRotateKey" class="mini-btn">重置 Gateway Key</button>
+        </div>
+      </div>
+      <div class="api-strip">
+        <div class="api-item">
+          <div><div class="card-label">OpenAI / Responses Base URL</div><code id="epBaseUrl">-</code></div>
+          <button id="btnCopyUrl" class="mini-btn">复制</button>
+        </div>
+        <div class="api-item">
+          <div><div class="card-label">Anthropic Base URL (Claude)</div><code id="epAnthropicUrl">-</code></div>
+          <button id="btnCopyAnthropicUrl" type="button" class="mini-btn">复制</button>
+        </div>
+        <div class="api-item">
+          <div><div class="card-label">API Key</div><code id="epApiKey">-</code></div>
+          <div style="display:flex; gap:6px;">
+            <button id="btnRevealKey" class="mini-btn">显示</button>
+            <button id="btnCopyKey" class="mini-btn">复制</button>
+          </div>
+        </div>
+        <div class="api-item">
+          <div><div class="card-label">Model ID</div><code id="epModelId">-</code></div>
+          <button id="btnCopyModel" class="mini-btn">复制</button>
+        </div>
+      </div>
+      <div id="benchmarkResult" class="hint hidden" style="margin-top:8px;"></div>
+      <div class="fallback-wrap" style="margin-top:12px;">
+        <div class="section-title" style="margin-bottom:6px;">
+          <span>多客户端子密钥管理（独立启停 / RPM 限流 / Token 账单配额）</span>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <input id="newKeyName" type="text" maxlength="40" placeholder="备注名，如 Cursor" style="width:140px; padding:4px 8px; font-size:12px;" />
+            <input id="newKeyRpm" type="number" min="0" max="10000" placeholder="RPM(0不限)" title="每分钟请求数限制，0 为不限" style="width:95px; padding:4px 8px; font-size:12px;" />
+            <input id="newKeyQuota" type="number" min="0" step="10000" placeholder="Token额度(0不限)" title="总 Token 配额上限，0 为不限" style="width:130px; padding:4px 8px; font-size:12px;" />
+            <button id="btnCreateSubkey" type="button" class="mini-btn">+ 创建子密钥</button>
+          </div>
+        </div>
+        <div id="newSubkeyReveal" class="banner hidden" style="margin:6px 0;"></div>
+        <div id="subkeyList" class="session-list"></div>
+      </div>
+    </div>
+
+    <!-- Unified 3-Tab Logs Center -->
+    <div class="card">
+      <div class="section-title">
+        <div class="tabs">
+          <button id="tabBtnRuntime" class="tab-btn active" type="button">部署运行日志</button>
+          <button id="tabBtnEngine" class="tab-btn" type="button">远端引擎日志</button>
+          <button id="tabBtnAccess" class="tab-btn" type="button">API 调用日志</button>
+          <button id="tabBtnAudit" class="tab-btn" type="button">操作与安全审计</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="btnRefreshNow" class="mini-btn" type="button">刷新全部</button>
+          <button id="btnClearAudit" class="mini-btn hidden" type="button">清空当前审计日志</button>
+          <button id="btnCopyLogs" class="mini-btn" type="button">复制运行日志</button>
+        </div>
+      </div>
+
+      <div id="tabRuntime" class="logs-box">加载中...</div>
+      <div id="tabEngine" class="logs-box hidden">切换至此标签或点击「刷新全部」时拉取远端 vLLM / llama-server 原生日志...</div>
+
+      <div id="tabAccess" class="table-wrap hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th><th>来源 IP</th><th>方法/路径</th><th>模型</th><th>思考深度</th><th>流式</th><th>状态</th><th>TTFT</th><th>总耗时</th><th>输出速度</th><th>Tokens (P/C)</th><th>缓存 (Token / 命中率)</th>
+            </tr>
+          </thead>
+          <tbody id="accessTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="tabAudit" class="table-wrap hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th><th>级别</th><th>事件动作</th><th>来源 IP</th><th>详情</th>
+            </tr>
+          </thead>
+          <tbody id="auditTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="pwModal" class="modal-backdrop hidden">
+    <form id="changePwForm" class="modal">
+      <div class="section-title">
+        <span>修改管理员密码</span>
+        <button id="btnClosePwModal" type="button" class="mini-btn">关闭</button>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="curPassword">当前密码</label>
+        <input id="curPassword" type="password" required />
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="newPassword">新密码（至少 10 位，需含字母与数字）</label>
+        <input id="newPassword" type="password" minlength="10" required />
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="confirmPassword">确认新密码</label>
+        <input id="confirmPassword" type="password" minlength="10" required />
+      </div>
+      <button type="submit" class="btn-accent" style="width:100%;">保存新密码</button>
+      <div id="pwModalErr" class="login-err"></div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js?v=20261207e"></script>
+</body>
+</html>

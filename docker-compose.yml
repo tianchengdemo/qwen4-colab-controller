@@ -1,0 +1,43 @@
+services:
+  colab-controller:
+    image: ghcr.io/xiaobin2333/qwen4-colab-controller:latest
+    # 如需本地修改源码后自行构建镜像，可取消下方注释或运行 docker compose up -d --build
+    # build: .
+    container_name: qwen4-colab-controller
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    shm_size: "64m"
+    ports:
+      # 生产环境建议在 .env 中设置 BIND_HOST=127.0.0.1，仅通过 Nginx/Caddy HTTPS 反代暴露
+      - "${BIND_HOST:-0.0.0.0}:${PORT:-8790}:8790"
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+      HOST: "0.0.0.0"
+      PORT: "8790"
+      QWEN4_DATA_DIR: "/app/data"
+      # 可选：首次启动预设管理员密码（至少 10 位）；留空则自动生成至 ./data/admin_initial_password.txt
+      QWEN4_ADMIN_PASSWORD: "${QWEN4_ADMIN_PASSWORD:-}"
+      # 可选：HuggingFace Token（也可在 Web 控制台保存）
+      HF_TOKEN: "${HF_TOKEN:-}"
+      # 可选：Colab CLI HTTP/SOCKS5 代理（美区服务器留空直连即可）
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+    volumes:
+      - ./data:/app/data
+      - ./data/python_keyring_cfg:/root/.config/python_keyring
+      - ./data/python_keyring_data:/root/.local/share/python_keyring
+      - ./data/colab_cli:/root/.config/colab-cli
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # 如需加入已有反向代理 Docker 网络（例如 Nginx Proxy Manager / 1Panel），可取消以下注释：
+    # networks:
+    #   - proxy-network
+# networks:
+#   proxy-network:
+#     external: true

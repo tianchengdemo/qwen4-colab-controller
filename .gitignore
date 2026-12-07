@@ -1,0 +1,39 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Runtime data, credentials & secrets (NEVER COMMIT)
+/data/
+data/
+auth/
+colab-auth/
+*colab-auth-bundle*
+*.tar.gz
+*.tgz
+*.zip
+*.jsonl
+admin_initial_password.txt
+keyring_pass.cfg
+keyringrc.cfg
+sessions.json
+runtime_state.json
+qwen4_exec_*.py
+
+# Environment & local overrides
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# Logs & OS/IDE files
+*.log
+.DS_Store
+.idea/
+.vscode/

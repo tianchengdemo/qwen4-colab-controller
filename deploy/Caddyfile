@@ -1,0 +1,13 @@
+your-domain.example.com {
+    encode gzip zstd
+
+    reverse_proxy 127.0.0.1:8790 {
+        # 禁用流式缓冲，确保 SSE 逐 Token 实时输出
+        flush_interval -1
+
+        transport http {
+            read_timeout 600s
+            write_timeout 600s
+        }
+    }
+}
